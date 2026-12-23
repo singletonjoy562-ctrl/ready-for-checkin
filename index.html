@@ -132,7 +132,7 @@
       fillList("results", data.results, resultLine);
     }
 // Show each medicine once, with active ones first.
-function showMedicines(items) {if (!items.length) { fillList("medications", items, medicationName); return; } var medicines = {}  items.forEach(function (item) { var name = medicationName(item); var unnamed = name === "Medication";var key = unnamed ? item.id : name;
+function showMedicines(items) {if (!items.length) { fillList("medications", items, medicationName); return; } var medicines = {};  items.forEach(function (item) { var name = medicationName(item); var unnamed = name === "Medication";var key = unnamed ? item.id : name;
     var medicine = medicines[key] || { name: unnamed ? "Name not recorded" : name, date: "", active: false };
     var date = (item.authoredOn || "").slice(0, 10);
     if (date > medicine.date) medicine.date = date;
