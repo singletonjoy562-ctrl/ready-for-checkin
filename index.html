@@ -108,9 +108,9 @@
     }
 
     function search(client, type, patientId) {
-      return client.request(type + "?patient=" + encodeURIComponent(patientId) + "&_count=20")
+      return client.request(type + "?patient=" + encodeURIComponent(patientId) + "&_count=100", {pageLimit: 0, flat: true })
         .then(function (bundle) {
-          return ((bundle && bundle.entry) || []).map(function (entry) { return entry.resource; }).filter(Boolean);
+          return bundle.filter(function (item) { return item.resourceType === type; });
         })
         .catch(function () {var list = []; list.failed = true; return list; });
     }
@@ -127,11 +127,26 @@
       ].join(" · ");
       fillList("problems", data.problems, function (item) { return codeText(item.code); });
       fillList("allergies", data.allergies, function (item) { return codeText(item.code); });
-      fillList("medications", data.medications, medicationName);
+      showMedicines(data.medications);
       fillList("immunizations", data.immunizations, function (item) { return codeText(item.vaccineCode); });
       fillList("results", data.results, resultLine);
     }
-
+// Show each medicine once, with active ones first.
+function showMedicines(items) {if (!items.length) { fillList("medications", items, medicationName); return; } var medicines = {}  items.forEach(function (item) { var name = medicationName(item); var unnamed = name === "Medication";var key = unnamed ? item.id : name;
+    var medicine = medicines[key] || { name: unnamed ? "Name not recorded" : name, date: "", active: false };
+    var date = (item.authoredOn || "").slice(0, 10);
+    if (date > medicine.date) medicine.date = date;
+    if (item.status === "active") medicine.active = true;
+    medicines[key] = medicine;
+  });
+  var rows = Object.values(medicines).sort(function (a, b) {
+    return (b.active - a.active) || b.date.localeCompare(a.date);
+  });
+  fillList("medications", rows, function (medicine) {
+    return (medicine.active ? "Active: " : "Not active: ") + medicine.name
+      + " (last prescribed: " + (medicine.date || "date not recorded") + ")";
+  });
+}
     function fillList(id, items, label) {
       var list = document.getElementById(id);
       list.textContent = "";
