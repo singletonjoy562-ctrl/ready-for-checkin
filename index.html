@@ -335,7 +335,8 @@ if (resource.component) return name + ": " + bloodPressure(resource) + " (" + da
       var quantity = resource.valueQuantity;
       if (quantity && quantity.value != null) {
         return name + ": " + Math.round(quantity.value * 10) / 10 + " " + (quantity.unit || "") + " (" + dateOf(resource) + ")";
-      if (resource.valueString) return name + ": " + resource.valueString;
+      }
+        if (resource.valueString) return name + ": " + resource.valueString;
       return name;
     }
 
