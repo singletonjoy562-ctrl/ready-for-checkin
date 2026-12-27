@@ -63,8 +63,10 @@
         <textarea id="share-link" hidden readonly></textarea>
         <p id="qr" aria-label="QR code for the SMART Health Link"></p>
       </section>
-
-      <p><a href="./" id="sign-out">Sign out</a></p>
+<details>
+  <summary>How this app got your data</summary>
+  <pre id="connection" style="white-space: pre-wrap; overflow-wrap: anywhere;"></pre>
+</details>      <p><a href="./" id="sign-out">Sign out</a></p>
     </section>
 
     <p id="error" class="error" hidden></p>
@@ -102,6 +104,7 @@ document.getElementById("choices").addEventListener("change", function () {
     // sections of an International Patient Summary, scoped to the signed-in patient.
     function loadSummary(client) {
       var id = client.patient.id;
+      showConnection(client);
       return Promise.all([
         client.patient.read(),
         search(client, "Condition", id),
@@ -122,8 +125,17 @@ personal: pickConditions(rows[1], false),
         return summary;
       });
     }
-
-    function search(client, type, patientId) {
+// Show the SMART settings for reviewers. Never show the access token.
+function showConnection(client) {
+  var token = client.state.tokenResponse || {};
+  document.getElementById("connection").textContent = [
+    "FHIR server (iss): " + client.state.serverUrl,
+    "Client ID: " + client.state.clientId,
+    "Redirect URI: " + client.state.redirectUri,
+    "Patient ID from sign-in: " + client.patient.id,
+    "Scopes granted: " + (token.scope || "not reported")
+  ].join("\n");
+}    function search(client, type, patientId) {
       return client.request(type + "?patient=" + encodeURIComponent(patientId) + "&_count=100", {pageLimit: 0, flat: true })
         .then(function (bundle) {
           return bundle.filter(function (item) { return item.resourceType === type; });
@@ -411,7 +423,8 @@ if (resource.component) return name + ": " + bloodPressure(resource) + " (" + da
     function showError(error) {
       var node = document.getElementById("error");
       node.hidden = false;
-      node.textContent = (error && error.message) || String(error);
+      console.error(error);
+node.textContent = "We couldn't open this record. Sign in again, or choose another patient.";
     }
   </script>
 </body>
