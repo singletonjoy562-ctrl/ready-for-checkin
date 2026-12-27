@@ -101,7 +101,7 @@
           allergies: rows[2],
           medications: rows[3],
           immunizations: rows[4],
-          results: rows[5]
+          results: newestResults(rows[5])
         };
         return summary;
       });
@@ -330,11 +330,11 @@ function bloodPressure(item) {
   return part("8480-6") + "/" + part("8462-4") + " mmHg";
 }
     function resultLine(resource) {
-      var name = codeText(resource.code) || "Result";
+      var name = resultName(resource);
+if (resource.component) return name + ": " + bloodPressure(resource) + " (" + dateOf(resource) + ")";
       var quantity = resource.valueQuantity;
       if (quantity && quantity.value != null) {
-        return name + ": " + quantity.value + (quantity.unit ? " " + quantity.unit : "");
-      }
+        return name + ": " + Math.round(quantity.value * 10) / 10 + " " + (quantity.unit || "") + " (" + dateOf(resource) + ")";
       if (resource.valueString) return name + ": " + resource.valueString;
       return name;
     }
