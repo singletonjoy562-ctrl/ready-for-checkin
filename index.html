@@ -289,7 +289,46 @@ function showMedicines(items) {if (!items.length) { fillList("medications", item
         || (resource.medicationReference && resource.medicationReference.display)
         || "Medication";
     }
+// The results a front desk usually needs, by LOINC code.
+var RESULT_CODES = {
+  "85354-9": "Blood pressure",
+  "29463-7": "Weight",
+  "8302-2": "Height",
+  "4548-4": "Hemoglobin A1c",
+  "2085-9": "HDL cholesterol",
+  "18262-6": "LDL cholesterol"
+};
 
+// Look up our plain name for a result.
+function resultName(item) {
+  var coding = ((item.code && item.code.coding) || [])[0] || {};
+  return RESULT_CODES[coding.code];
+}
+
+function dateOf(item) {
+  return (item.effectiveDateTime || "").slice(0, 10) || "date not recorded";
+}
+
+// Keep only results on our list, and only the newest of each.
+function newestResults(items) {
+  if (items.failed) return items;
+  var newest = {};
+  items.forEach(function (item) {
+    var name = resultName(item);
+    if (!name) return;
+    if (!newest[name] || (item.effectiveDateTime || "") > (newest[name].effectiveDateTime || "")) newest[name] = item;
+  });
+  return Object.values(newest);
+}
+
+// Blood pressure is one result with two parts.
+function bloodPressure(item) {
+  function part(code) {
+    var match = item.component.find(function (c) { return c.code.coding[0].code === code; });
+    return match && match.valueQuantity ? Math.round(match.valueQuantity.value) : "not recorded";
+  }
+  return part("8480-6") + "/" + part("8462-4") + " mmHg";
+}
     function resultLine(resource) {
       var name = codeText(resource.code) || "Result";
       var quantity = resource.valueQuantity;
