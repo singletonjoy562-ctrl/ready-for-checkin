@@ -49,7 +49,16 @@
       <section>
         <h2>SMART Health Link</h2>
         <p class="muted">Creates a SMART Health Link and hosts the encrypted summary on the public SHL demo server so you can scan right away.</p>
-        <p><button id="share" type="button">Create health link</button></p>
+        <div id="choices">
+  <p>Choose what to share. Your name, birth date and sex are always included.</p>
+  <p><label><input type="checkbox" id="share-problems" checked> Health conditions</label></p>
+  <p><label><input type="checkbox" id="share-allergies" checked> Allergies</label></p>
+  <p><label><input type="checkbox" id="share-medications" checked> Active medicines</label></p>
+  <p><label><input type="checkbox" id="share-immunizations" checked> Vaccines</label></p>
+  <p><label><input type="checkbox" id="share-results" checked> Recent results</label></p>
+  <p><label><input type="checkbox" id="share-personal"> Other findings and personal details</label></p>
+</div>
+<p><button id="share" type="button">Create my QR code</button></p>
         <p id="share-status" class="muted"></p>
         <textarea id="share-link" hidden readonly></textarea>
         <p id="qr" aria-label="QR code for the SMART Health Link"></p>
@@ -77,9 +86,14 @@
       sessionStorage.clear();
       location.href = "./";
     });
-
+// If a choice changes, hide the old QR code.
+document.getElementById("choices").addEventListener("change", function () {
+  document.getElementById("qr").style.display = "none";
+  document.getElementById("share-link").hidden = true;
+  document.getElementById("share-status").textContent = "";
+});
     document.getElementById("share").addEventListener("click", function () {
-      createHealthLink(summary).catch(function (error) {
+      createHealthLink(chooseWhatToShare()).catch(function (error) {
         document.getElementById("share-status").textContent = error.message || String(error);
       });
     });
@@ -175,8 +189,21 @@ function showMedicines(items) {if (!items.length) { fillList("medications", item
         list.appendChild(li);
       });
     }
-
-    // SMART Health Link: encrypt the IPS, host it on the public SHL demo API,
+// Make a copy of the summary that holds only what the patient ticked.
+function chooseWhatToShare() {
+  function pick(name) {
+    return document.getElementById("share-" + name).checked ? summary[name] : [];
+  }
+  var patient = summary.patient;
+  return {
+    patient: { resourceType: "Patient", id: patient.id, name: patient.name, gender: patient.gender, birthDate: patient.birthDate },
+    problems: pick("problems").concat(pick("personal")),
+    allergies: pick("allergies"),
+    medications: pick("medications").filter(function (item) { return item.status === "active"; }),
+    immunizations: pick("immunizations"),
+    results: pick("results")
+  };
+}    // SMART Health Link: encrypt the IPS, host it on the public SHL demo API,
     // then put that short manifest URL in the link. Spec:
     // https://hl7.org/fhir/uv/smart-health-cards-and-links/links-specification.html
     async function createHealthLink(data) {
@@ -281,7 +308,7 @@ function showMedicines(items) {if (!items.length) { fillList("medications", item
       if (entries.length) {
         section.entry = entries.map(function (item) { return { reference: item.fullUrl }; });
       } else {
-        section.emptyReason = { text: "No information available" };
+        section.emptyReason = { text: "Not Shared, not loaded, or not listed. Do not assume none." };
       }
       return section;
     }
