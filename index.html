@@ -44,7 +44,8 @@
       <ul id="immunizations"></ul>
       <h2>What are your most recent results?</h2>
       <ul id="results"></ul>
-
+<h2>Other findings and personal details</h2>
+<ul id="personal"></ul>
       <section>
         <h2>SMART Health Link</h2>
         <p class="muted">Creates a SMART Health Link and hosts the encrypted summary on the public SHL demo server so you can scan right away.</p>
@@ -97,7 +98,8 @@
       ]).then(function (rows) {
         summary = {
           patient: rows[0],
-          problems: rows[1],
+          problems: pickConditions(rows[1], true),
+personal: pickConditions(rows[1], false),
           allergies: rows[2],
           medications: rows[3],
           immunizations: rows[4],
@@ -114,8 +116,18 @@
         })
         .catch(function () {var list = []; list.failed = true; return list; });
     }
-
-    function showSummary(data) {
+// Split the Condition list in two, and list each name once.
+function pickConditions(items, wantHealth) {
+  if (items.failed) return items;
+  var seen = {};
+  return items.filter(function (item) {
+    var name = codeText(item.code);
+    var isHealth = name.endsWith("(disorder)");
+    if (isHealth !== wantHealth || seen[name]) return false;
+    seen[name] = true;
+    return true;
+  });
+}    function showSummary(data) {
       document.getElementById("signed-out").hidden = true;
       document.getElementById("record").hidden = false;
       var patient = data.patient;
@@ -130,6 +142,7 @@
       showMedicines(data.medications);
       fillList("immunizations", data.immunizations, function (item) { return codeText(item.vaccineCode); });
       fillList("results", data.results, resultLine);
+  fillList("personal", data.personal, function (item) { return codeText(item.code); });
     }
 // Show each medicine once, with active ones first.
 function showMedicines(items) {if (!items.length) { fillList("medications", items, medicationName); return; } var medicines = {};  items.forEach(function (item) { var name = medicationName(item); var unnamed = name === "Medication";var key = unnamed ? item.id : name;
