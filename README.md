@@ -23,7 +23,7 @@ No setup, account or launcher settings are needed. The app connects to the publi
 **Problem:** patients rewrite the same conditions, medicines and allergies on paper at each visit, often from memory, even though much of it is already in an electronic record.
 
 **What I changed from the starter app:**
-
+- The starter already included the patient summary and QR code. I added the choice of what to share.
 - Reworded the page as the questions a clinic asks at check-in.
 - Request every page of results. The starter stopped at 20 records per type, which hid active medicines.
 - Show each medicine once, with active ones first and the date it was last prescribed.
